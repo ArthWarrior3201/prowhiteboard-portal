@@ -39,8 +39,8 @@
 
             <div class="flex justify-center mt-6">
                 <div class="ff-captcha"
-                     data-sitekey="ff_site_main"
-                     data-verify="https://prowhiteboard-api.vercel.app/api/fastflare-verify"></div>
+                     data-sitekey="ff_site_sKDuTHdDXAQY"
+                     data-verify="/fastflare/verify"></div>
             </div>
 
             <button type="submit" id="submit-btn" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-colors shadow-lg">
@@ -66,12 +66,12 @@
     <script>
         let fastflareToken = "";
 
-        // Intercept FastFlare's verification call to capture the token for /api/apply
-        // while still returning { success: true } so the widget shows "Verified"
+        // Intercept FastFlare's POST /fastflare/verify call so we capture the single-use
+        // token for /api/apply without prematurely spending it before form submission
         const originalFetch = window.fetch;
         window.fetch = async function(resource, config) {
             const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
-            if (url.includes('/api/fastflare-verify') && config && config.body) {
+            if (url.endsWith('/fastflare/verify') && config && config.body) {
                 try {
                     const parsed = JSON.parse(config.body);
                     if (parsed.token) {
@@ -110,19 +110,15 @@
         async function submitForm(event) {
             event.preventDefault();
 
-            // Also check any hidden input FastFlare might inject as a fallback
-            const hiddenInput = document.querySelector('input[name="ff-captcha-response"], input[name="fastflare-token"]');
-            const captchaResponse = fastflareToken || (hiddenInput ? hiddenInput.value : "");
-
-            if (!captchaResponse) {
-                alert("Please complete the FastFlare Captcha to prove you are human!");
+            if (!fastflareToken) {
+                alert("Please complete the FastFlare verification box first!");
                 return;
             }
 
             const formData = {
                 type: document.getElementById('license-type').value,
                 email: document.getElementById('email').value,
-                captcha: captchaResponse
+                captcha: fastflareToken
             };
 
             const btn = document.getElementById('submit-btn');
